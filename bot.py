@@ -17,7 +17,7 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ChatType, ParseMode
 from aiogram.filters import Command
-from aiogram.types import Message
+from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup
 
 from gigachat_client import GigaChat
 
@@ -274,12 +274,24 @@ async def resolve_allowed_groups(bot: Bot) -> None:
         log.warning("channel @%s has no linked discussion group", ALLOWED_CHANNEL)
 
 
+START_KEYBOARD = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="🪝 Забить кальян")],
+        [KeyboardButton(text="🍎🍏 Подобрать вкус")],
+        [KeyboardButton(text="🔮 Кальянный гороскоп")],
+        [KeyboardButton(text="💎 Рецепт забивки от Кальянидзе")],
+        [KeyboardButton(text="🗿 Анекдот от Эль Кальяны")],
+    ],
+    resize_keyboard=True,
+)
+
+
 @dp.message(Command("start"))
 async def cmd_start(message: Message) -> None:
-    me = await message.bot.get_me()
     await message.answer(
-        f"Йо 🤘🛰 я @{me.username} — double apple bot 🍎🍏\n"
-        "Напиши мне текст — перепишу в кальянный мем-стиль 💨🤖"
+        "Yo🤘🍎🍏 я double apple bot — двойное яблоко Apple 🍎🍏🤖💎\n"
+        "Че надо? 💨💨 Может забить кальян? 🪝🔥",
+        reply_markup=START_KEYBOARD,
     )
 
 
