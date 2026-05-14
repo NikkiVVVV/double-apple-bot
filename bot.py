@@ -29,7 +29,7 @@ log = logging.getLogger("double-apple-bot")
 
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 GIGACHAT_AUTH = os.environ["GIGACHAT_AUTH_KEY"]
-REPLY_PROBABILITY = float(os.getenv("REPLY_PROBABILITY", "0.5"))
+REPLY_PROBABILITY = float(os.getenv("REPLY_PROBABILITY", "0.65"))
 # username канала без @. Бот будет отвечать только в его linked discussion group.
 # Если пусто — бот работает только в личке.
 ALLOWED_CHANNEL = os.getenv("ALLOWED_CHANNEL", "").lstrip("@")
@@ -181,11 +181,32 @@ FALLBACK_LINES = [
 _PART_LABEL_RE = re.compile(
     r"^\s*(часть\s*[12]|part\s*[12])\s*[:.\-—–)]?\s*", re.IGNORECASE | re.MULTILINE
 )
+# Markdown-обёртки: **bold**, __bold__, *italic*, _italic_, `code`, > quote, # heading
+_MD_BOLD_RE = re.compile(r"\*\*(.+?)\*\*", re.DOTALL)
+_MD_BOLD_UND_RE = re.compile(r"__(.+?)__", re.DOTALL)
+_MD_ITALIC_STAR_RE = re.compile(r"(?<!\*)\*(?!\s)([^*\n]+?)(?<!\s)\*(?!\*)")
+_MD_ITALIC_UND_RE = re.compile(r"(?<!_)_(?!\s)([^_\n]+?)(?<!\s)_(?!_)")
+_MD_CODE_RE = re.compile(r"`+([^`]+?)`+")
+_MD_QUOTE_RE = re.compile(r"^\s*>+\s*", re.MULTILINE)
+_MD_HEAD_RE = re.compile(r"^\s*#{1,6}\s*", re.MULTILINE)
 
 
 def strip_part_labels(text: str) -> str:
     """Срезает лейблы вроде «Часть 1:», «ЧАСТЬ 2 —», если модель забыла, что их нельзя печатать."""
     return _PART_LABEL_RE.sub("", text).strip()
+
+
+def strip_markdown(text: str) -> str:
+    """Срезает markdown-разметку (звёздочки, подчёркивания, бэктики, цитаты, заголовки),
+    оставляя содержимое. Модели любят добавлять **bold** в ответы — пользователь видит сырые звёздочки."""
+    text = _MD_BOLD_RE.sub(r"\1", text)
+    text = _MD_BOLD_UND_RE.sub(r"\1", text)
+    text = _MD_ITALIC_STAR_RE.sub(r"\1", text)
+    text = _MD_ITALIC_UND_RE.sub(r"\1", text)
+    text = _MD_CODE_RE.sub(r"\1", text)
+    text = _MD_QUOTE_RE.sub("", text)
+    text = _MD_HEAD_RE.sub("", text)
+    return text
 
 
 def looks_like_refusal(text: str) -> bool:
@@ -404,7 +425,7 @@ async def handle_text(message: Message) -> None:
         if not answer:
             return
 
-    answer = strip_part_labels(answer)
+    answer = strip_markdown(strip_part_labels(answer))
     log.info("reply mode=%s chat=%s len=%d", mode, message.chat.id, len(answer))
     await message.reply(answer)
 
